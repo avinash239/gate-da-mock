@@ -1,7 +1,29 @@
 "use strict";
 /* ---------- setup ---------- */
-const QUESTIONS = SECTIONS.flatMap((s, si) => s.questions.map((q, n) => ({ ...q, si, n: n + 1 })));
-QUESTIONS.forEach((q, i) => { q.i = i; });
+const PARTS = ["General Aptitude", "Data Science and AI"];
+const QUESTIONS = arrange(SECTIONS.flatMap((s, si) => s.questions.map(q => ({ ...q, si, part: si ? 1 : 0 }))));
+QUESTIONS.forEach((q, i) => { q.i = i; q.n = i + 1; });
+
+/* Like the real paper: aptitude first, then all other subjects mixed, 1-mark questions before 2-mark ones.
+   The shuffle is fixed, so everyone gets the same order and saved answers stay with their questions. */
+function arrange(all) {
+  let seed = 2027;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const mix = list => {
+    const left = list.map(q => [random(), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const out = [];
+    while (left.length) {
+      const size = q => left.filter(x => x.si === q.si).length;
+      const last = out.at(-1)?.si;
+      let k = left.findIndex(q => q.si !== last && size(q) * 2 > left.length); // place a crowded subject before it bunches up
+      if (k < 0) k = left.findIndex(q => q.si !== last);
+      out.push(...left.splice(Math.max(k, 0), 1));
+    }
+    return out;
+  };
+  const pick = (part, two) => all.filter(q => q.part === part && (q.marks > 1) === two);
+  return [...pick(0, false), ...pick(0, true), ...mix(pick(1, false)), ...mix(pick(1, true))];
+}
 const TOTAL = QUESTIONS.reduce((sum, q) => sum + q.marks, 0);
 const TYPE_NAME = { mcq: "MCQ", msq: "MSQ", nat: "NAT" };
 const KEY = "exam:" + PAPER.id;
@@ -72,15 +94,24 @@ function summarise(rows) {
 const level = pct => pct < 40 ? { cls: "weak", icon: "✕", text: "Weak" } : pct < 75 ? { cls: "mid", icon: "!", text: "Needs practice" } : { cls: "strong", icon: "✓", text: "Strong" };
 
 /* ---------- start page ---------- */
+/* The first version of this paper stays in v1/, so attempts and result links from it still open. */
+const OLD_ID = "gate-da-mock-1";
+function oldAttempt() {
+  try {
+    const s = JSON.parse(localStorage.getItem("exam:" + OLD_ID));
+    return s ? `<p class="notice">This paper was updated. Your ${s.done ? "result" : "exam in progress"} from the earlier version is kept: <a href="v1/">open the earlier version</a>.</p>` : "";
+  } catch { return ""; }
+}
 const LEGEND = [["nv", "Not visited"], ["na", "Not answered"], ["an", "Answered"], ["mk", "Marked for review"], ["am", "Answered and marked for review (will be scored)"]];
 
 function startPage() {
+  clearInterval(ticker);
   const saved = load();
   app.innerHTML = `<div class="start">
     <header class="bar"><b>${esc(PAPER.title)}</b><span>${esc(PAPER.subtitle)}</span></header>
     <main class="card">
       <h1>Instructions</h1>
-      <div class="facts"><div><b>${QUESTIONS.length}</b>questions</div><div><b>${TOTAL}</b>marks</div><div><b>${PAPER.minutes}</b>minutes</div><div><b>${SECTIONS.length}</b>sections</div></div>
+      <div class="facts"><div><b>${QUESTIONS.length}</b>questions</div><div><b>${TOTAL}</b>marks</div><div><b>${PAPER.minutes}</b>minutes</div></div>
       <h2>Question types and marks</h2>
       <table><thead><tr><th>Type</th><th>How to answer</th><th>Wrong answer</th></tr></thead><tbody>
         <tr><td>MCQ</td><td>One option is correct</td><td>Lose one third of the marks</td></tr>
@@ -89,12 +120,13 @@ function startPage() {
       <h2>During the exam</h2>
       <ul>
         <li>Your answer counts only after you press <b>Save &amp; Next</b> or <b>Mark for Review &amp; Next</b>. Going to another question by its number does not save it.</li>
-        <li>You can move between sections and questions in any order.</li>
+        <li>General Aptitude comes first. All Data Science and AI topics follow in mixed order. You can answer in any order.</li>
         <li>The clock keeps running if you close or refresh the page. Open the same link in the same browser to continue.</li>
         <li>The exam submits itself when the time ends. You then see your score, every answer explained, and your weak topics.</li>
       </ul>
       <h2>Question colours</h2>
       <div class="legend">${LEGEND.map(([c, t]) => `<div><i class="pal ${c}"></i>${t}</div>`).join("")}</div>
+      ${oldAttempt()}
       <form id="go">
         ${saved ? `<p class="notice">${saved.done ? "You have already finished this exam in this browser." : `You have an exam in progress, started by ${esc(saved.name)}.`}</p>
           <div class="row"><button type="button" class="primary" id="resume">${saved.done ? "See my result" : "Continue exam"}</button><button type="button" id="fresh">Start again</button></div>`
@@ -165,7 +197,7 @@ function beginExam() {
   on("mark", () => { commit(true); });
   on("clear", () => { draft = null; state.answers[state.cur] = null; state.marked[state.cur] = false; store(state); drawAnswer(); drawPanel(); });
   on("submit", confirmSubmit);
-  document.getElementById("tabs").onclick = e => { if (e.target.dataset.s) leaveTo(QUESTIONS.findIndex(q => q.si === Number(e.target.dataset.s))); };
+  document.getElementById("tabs").onclick = e => { if (e.target.dataset.s) leaveTo(QUESTIONS.findIndex(q => q.part === Number(e.target.dataset.s))); };
   document.getElementById("palette").onclick = e => { if (e.target.dataset.i) { document.getElementById("side").classList.remove("open"); leaveTo(Number(e.target.dataset.i)); } };
   clearInterval(ticker);
   ticker = setInterval(tick, 500);
@@ -235,10 +267,10 @@ function drawAnswer() {
   math(box);
 }
 function drawPanel() {
-  const si = QUESTIONS[state.cur].si;
-  document.getElementById("tabs").innerHTML = SECTIONS.map((s, k) => `<button data-s="${k}"${k === si ? ' class="on" aria-current="true"' : ""}>${esc(s.name)}</button>`).join("");
-  document.getElementById("secname").textContent = SECTIONS[si].full;
-  document.getElementById("palette").innerHTML = QUESTIONS.filter(q => q.si === si).map(q => {
+  const part = QUESTIONS[state.cur].part;
+  document.getElementById("tabs").innerHTML = PARTS.map((name, k) => `<button data-s="${k}"${k === part ? ' class="on" aria-current="true"' : ""}>${name}</button>`).join("");
+  document.getElementById("secname").textContent = PARTS[part];
+  document.getElementById("palette").innerHTML = QUESTIONS.filter(q => q.part === part).map(q => {
     const s = statusOf(q.i);
     return `<button data-i="${q.i}" class="pal ${s}${q.i === state.cur ? " cur" : ""}" aria-label="Question ${q.n}, ${STATUS_TEXT[s]}">${q.n}</button>`;
   }).join("");
@@ -265,10 +297,10 @@ function leaveTo(i) {
   show(i);
 }
 function confirmSubmit() {
-  const rows = SECTIONS.map((s, si) => {
-    const st = QUESTIONS.filter(q => q.si === si).map(q => statusOf(q.i));
+  const rows = PARTS.map((name, part) => {
+    const st = QUESTIONS.filter(q => q.part === part).map(q => statusOf(q.i));
     const c = (...k) => st.filter(x => k.includes(x)).length;
-    return `<tr><td>${esc(s.name)}</td><td>${st.length}</td><td>${c("an", "am")}</td><td>${c("na", "mk")}</td><td>${c("nv")}</td></tr>`;
+    return `<tr><td>${name}</td><td>${st.length}</td><td>${c("an", "am")}</td><td>${c("na", "mk")}</td><td>${c("nv")}</td></tr>`;
   }).join("");
   const unsaved = same(draft, state.answers[state.cur]) ? "" : `<p class="notice">Your answer on the open question is not saved. Go back and press Save &amp; Next to keep it.</p>`;
   ask("Submit the exam?", `${unsaved}<div class="scroll"><table><thead><tr><th>Section</th><th>Questions</th><th>Answered</th><th>Not answered</th><th>Not visited</th></tr></thead><tbody>${rows}</tbody></table></div><p>You cannot change answers after you submit.</p>`, "Submit", () => { if (!state.done) finish(false); });
@@ -290,9 +322,11 @@ function encodeResult(s) {
   const bytes = new TextEncoder().encode(JSON.stringify({ p: PAPER.id, n: s.name, a: s.answers, t: s.times.map(Math.round), u: s.timeUp ? 1 : 0 }));
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
+const unpack = text => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+function resultPaper(text) { try { return unpack(text).p; } catch { return null; } }
 function decodeResult(text) {
   try {
-    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))));
+    const d = unpack(text);
     if (d.p !== PAPER.id || d.a.length !== QUESTIONS.length) return null;
     const answers = QUESTIONS.map((q, i) => {
       const a = d.a[i];
@@ -348,11 +382,11 @@ function resultPage(s, shared) {
       <section class="card"><h2>Study these first</h2>
         ${weak.length ? `<p>These topics cost you the most marks.</p><ol class="study">${weak.map(t => `<li><div><b>${esc(t.topic)}</b> <span class="dim">${esc(t.section)}</span></div><div>${badge(t.pct)} ${t.wrong ? `${t.wrong} wrong` : ""}${t.wrong && t.skipped ? ", " : ""}${t.skipped ? `${t.skipped} skipped` : ""} out of ${t.n}</div></li>`).join("")}</ol>` : "<p>No weak topics in this paper. You won at least 75% of the marks in every topic.</p>"}
       </section>
-      <section class="card"><h2>By section</h2>${breakdown(sections, "Section")}</section>
+      <section class="card"><h2>By subject</h2>${breakdown(sections, "Subject")}</section>
       <section class="card"><h2>By difficulty</h2>${breakdown(levels, "Level")}</section>
       <section class="card"><h2>All topics, weakest first</h2>
         <p class="dim">Weak is under 40% of the marks, strong is 75% or more. Many topics have only one or two questions here, so treat them as a hint.</p>
-        <div class="scroll"><table class="data"><thead><tr><th>Topic</th><th>Section</th><th>Level</th><th>Correct</th><th>Marks won</th><th>Questions</th></tr></thead><tbody>${topics.map(t =>
+        <div class="scroll"><table class="data"><thead><tr><th>Topic</th><th>Subject</th><th>Level</th><th>Correct</th><th>Marks won</th><th>Questions</th></tr></thead><tbody>${topics.map(t =>
           `<tr><td>${esc(t.topic)}</td><td>${esc(t.section)}</td><td>${badge(t.pct)}</td><td>${t.correct} / ${t.n}</td><td>${t.won} / ${t.max}</td><td>${t.rows.map(r => `<a href="#q${r.q.i}" data-q="${r.q.i}">Q${r.q.n}</a>`).join(" ")}</td></tr>`).join("")}</tbody></table></div></section>
       <section class="card"><h2>Check your answers</h2>
         <div class="filters" id="filters">${[["all", "All", all.n], ["wrong", "Wrong", all.wrong], ["skipped", "Skipped", all.skipped], ["correct", "Correct", all.correct]].map(([k, t, n]) => `<button data-f="${k}" aria-pressed="${k === "all"}">${t} (${n})</button>`).join("")}</div>
@@ -380,7 +414,7 @@ function reviewCard(r) {
         const right = q.ans.includes(k), mine = !isEmpty(a) && a.includes(k);
         return `<li class="${right ? "right" : mine ? "bad" : ""}"><b>${letter(k)}.</b><span>${o}</span><em>${[right && "✓ Correct", mine && "Your choice"].filter(Boolean).join(", ")}</em></li>`;
       }).join("")}</ul>`;
-  return `<article id="q${q.i}" data-status="${r.status}"><header><b>${esc(SECTIONS[q.si].name)} Q${q.n}</b><span class="st ${r.status}">${word}</span><span>${r.score > 0 ? "+" : ""}${num(r.score)} of ${q.marks}</span><span class="dim">${TYPE_NAME[q.type]}, ${esc(q.topic)}, ${q.level}, ${shortTime(r.time)}${q.source ? `. Adapted from ${esc(q.source)}` : ""}</span></header>
+  return `<article id="q${q.i}" data-status="${r.status}"><header><b>Q${q.n}</b><span class="st ${r.status}">${word}</span><span>${r.score > 0 ? "+" : ""}${num(r.score)} of ${q.marks}</span><span class="dim">${TYPE_NAME[q.type]}, ${esc(SECTIONS[q.si].name)}: ${esc(q.topic)}, ${q.level}, ${shortTime(r.time)}${q.source ? `. Adapted from ${esc(q.source)}` : ""}</span></header>
     <div class="stem">${q.q}</div>${answer}<div class="why"><b>Why:</b> ${q.why}</div></article>`;
 }
 
@@ -389,6 +423,7 @@ function route() {
   const m = location.hash.match(/^#result=([\w-]+)$/);
   if (m) {
     const shared = decodeResult(m[1]);
+    if (!shared && resultPaper(m[1]) === OLD_ID) return location.replace("v1/" + location.hash);
     if (shared) { clearInterval(ticker); return resultPage(shared, true); }
     toast("This result link is incomplete. Ask for it again.");
   }

@@ -105,3 +105,5 @@ article { padding: 20px 0; border-bottom: 1px solid var(--line); } article heade
   .ropts em { width: 100%; }
 }
 @media print { .bar button, .filters, .end, #toast { display: none; } body { background: #fff; } article { break-inside: avoid; } }
+.opt > b, .ropts li > b { padding-top: 3px; } .opt input { margin-top: 7px; }
+.data td:nth-last-child(2) { white-space: nowrap; }
