@@ -370,7 +370,7 @@ function resultPage(s, shared) {
     `<tr><td>${esc(x.name)}</td><td><div class="mrow">${meter(x)}<span>${x.pct}%</span></div></td><td>${x.correct}</td><td>${x.wrong}</td><td>${x.skipped}</td><td>${num(x.score)} / ${x.max}</td><td>${shortTime(x.time)}</td></tr>`).join("")}</tbody></table></div>`;
 
   app.innerHTML = `<div class="result">
-    <header class="bar"><b>${esc(PAPER.title)}: result</b><span class="grow"></span><button id="share">Copy result link</button><button id="print">Print</button></header>
+    <header class="bar"><b>${esc(PAPER.title)}: result</b><span class="grow"></span><button id="home">${shared ? "Take this exam" : "Back to start"}</button><button id="print">Print result</button><button id="share">Copy result link</button></header>
     <main>
       ${s.timeUp ? `<p class="notice">Time ended, so the exam was submitted automatically.</p>` : ""}
       <section class="card">
@@ -391,7 +391,6 @@ function resultPage(s, shared) {
       <section class="card"><h2>Check your answers</h2>
         <div class="filters" id="filters">${[["all", "All", all.n], ["wrong", "Wrong", all.wrong], ["skipped", "Skipped", all.skipped], ["correct", "Correct", all.correct]].map(([k, t, n]) => `<button data-f="${k}" aria-pressed="${k === "all"}">${t} (${n})</button>`).join("")}</div>
         <div id="review">${rows.map(reviewCard).join("")}</div></section>
-      <p class="end"><button id="home">${shared ? "Take this exam" : "Back to start"}</button></p>
     </main></div>`;
   math(document.getElementById("review"));
   document.getElementById("share").onclick = () => shareResult(s);
