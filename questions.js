@@ -1,11 +1,12 @@
 /* GATE DA Mock 1: paper settings and questions.
    type: "mcq" (one correct, negative marking), "msq" (one or more, no partial marks), "nat" (typed number).
-   ans:  option indexes (0 = A) for mcq/msq, or [lowest, highest] accepted value for nat. */
+   ans:  option indexes (0 = A) for mcq/msq, or [lowest, highest] accepted value for nat.
+   source: the past paper a question was adapted from, shown on the result page. */
 const PAPER = {
   id: "gate-da-mock-1",
   title: "GATE DA Mock 1",
   subtitle: "Data Science and Artificial Intelligence",
-  minutes: 150,
+  minutes: 180,
   negative: 1 / 3 // share of the marks deducted for a wrong mcq
 };
 
@@ -15,6 +16,44 @@ const ROTATION = R`<p>Consider the matrix \(A\) given below:</p>\[A=\begin{bmatr
 const TRUE_FALSE = "<p>Is the following statement true or false?</p>";
 
 const SECTIONS = [
+{ name: "Aptitude", full: "General Aptitude", questions: [
+  { type:"mcq", marks:1, topic:"Sequences", level:"Easy", source:"GATE CSE 2023, Q3",
+    q:R`<p>In a sequence of natural numbers \(F_1,F_2,\ldots,F_7\), every term from the third onward is the sum of the two terms just before it. If \(F_6=37\) and \(F_7=60\), what is \(F_1\)?</p>`,
+    opts:["4","5","8","9"], ans:[0], why:R`Work backwards by subtracting: \(F_5=60-37=23\), \(F_4=14\), \(F_3=9\), \(F_2=5\), \(F_1=4\).` },
+  { type:"mcq", marks:1, topic:"Data and averages", level:"Easy", source:"GATE CSE 2024 Set 1, Q3",
+    q:R`<p>What is the median of these ten values?</p><p class="mid-line">9, 18, 11, 14, 15, 17, 10, 69, 11, 13</p>`,
+    opts:["13.5","14","11","18.7"], ans:[0], why:R`In order, the values are 9, 10, 11, 11, 13, 14, 15, 17, 18, 69. The median is the average of the 5th and 6th values, \(\frac{13+14}{2}=13.5\). The mean is 18.7.` },
+  { type:"mcq", marks:1, topic:"Ratio and percentage", level:"Easy", source:"GATE CSE 2024 Set 1, Q4",
+    q:R`<p>A person has only ₹1, ₹5 and ₹10 coins, and the numbers of these coins are in the ratio \(5:3:13\). What percentage of the total money is in ₹5 coins?</p>`,
+    opts:[R`\(21\%\)`,R`\(14\frac27\%\)`,R`\(10\%\)`,R`\(30\%\)`], ans:[2], why:R`The values are in the ratio \(5\times1:3\times5:13\times10=5:15:130\). The share of ₹5 coins is \(\frac{15}{150}=10\%\). Option B is the share by number of coins.` },
+  { type:"mcq", marks:1, topic:"Algebra", level:"Medium", source:"GATE CSE 2024 Set 1, Q5",
+    q:R`<p>Positive real numbers \(p\) and \(q\) satisfy \(\log(p^2+q^2)=\log p+\log q+2\log3\). What is the value of \(\dfrac{p^4+q^4}{p^2q^2}\)?</p>`,
+    opts:["79","81","9","83"], ans:[0], why:R`The condition gives \(p^2+q^2=9pq\), so \(\frac pq+\frac qp=9\). Squaring gives \(\frac{p^2}{q^2}+\frac{q^2}{p^2}=81-2=79\), which is the required value.` },
+  { type:"mcq", marks:1, topic:"Area and geometry", level:"Easy", source:"GATE CSE 2022, Q2",
+    q:R`<p>A function on \([0,1]\) is defined by</p>\[y=\begin{cases}2,&0\le x&lt;\frac13\\[1mm]3,&\frac13\le x&lt;\frac34\\[1mm]1,&\frac34\le x\le1\end{cases}\]<p>What is the area under its graph from \(x=0\) to \(x=1\)?</p>`,
+    opts:[R`\(\dfrac56\)`,R`\(\dfrac65\)`,R`\(\dfrac{13}6\)`,R`\(\dfrac6{13}\)`], ans:[2], why:R`Add three rectangles: \(2\cdot\frac13+3\cdot\frac5{12}+1\cdot\frac14=\frac8{12}+\frac{15}{12}+\frac3{12}=\frac{13}6\).` },
+  { type:"mcq", marks:1, topic:"Algebra", level:"Medium", source:"GATE CSE 2022, Q3",
+    q:R`<p>Suppose \(r\) is a root of \(x^2+2x+6=0\). Find the value of \((r+2)(r+3)(r+4)(r+5)\).</p>`,
+    opts:[R`\(51\)`,R`\(-51\)`,R`\(126\)`,R`\(-126\)`], ans:[3], why:R`Use \(r^2=-2r-6\). Then \((r+2)(r+5)=5r+4\) and \((r+3)(r+4)=5r+6\). Their product is \(25(r^2+2r)+24=25(-6)+24=-126\).` },
+  { type:"mcq", marks:1, topic:"Logical reasoning", level:"Easy", source:"GATE CSE 2022, Q4",
+    q:"<p>A group has at least one student. Consider four claims about the group:</p><ol><li>Every student is inquisitive.</li><li>Some students are inquisitive.</li><li>No student is inquisitive.</li><li>Some students are not inquisitive.</li></ol><p>Which two claims can never be true together?</p>",
+    opts:["1 and 3","1 and 2","2 and 4","3 and 4"], ans:[0], why:"With at least one student, that student cannot be both inquisitive and not inquisitive, so 1 and 3 conflict. Each of the other pairs can hold together." },
+  { type:"mcq", marks:2, topic:"Logical reasoning", level:"Medium", source:"GATE CSE 2022, Q7",
+    q:"<p>Boys made up 65% of the students who took a test, and girls made up the rest. Among those who qualified, 60% were girls. Which conclusion must be correct?</p>",
+    opts:["The same number of boys and girls qualified.","The same number of boys and girls took the test.","Fewer boys than girls took the test.","Fewer boys than girls qualified."], ans:[3], why:"Girls are 60% of those who qualified, so boys are only 40% of them. More boys than girls took the test, which rules out B and C." },
+  { type:"mcq", marks:2, topic:"Probability puzzles", level:"Medium", source:"GATE CSE 2022, Q8",
+    q:"<p>A box holds 3 green balls and 2 orange balls. One ball is drawn at random. A green ball is kept out of the box, but an orange ball is replaced by another orange ball. A second ball is then drawn at random. What is the probability that the second ball is orange?</p>",
+    opts:[R`\(\dfrac12\)`,R`\(\dfrac8{25}\)`,R`\(\dfrac{19}{50}\)`,R`\(\dfrac{23}{50}\)`], ans:[3], why:R`Split on the first ball: \(\frac35\cdot\frac24+\frac25\cdot\frac25=\frac3{10}+\frac4{25}=\frac{23}{50}\).` },
+  { type:"mcq", marks:2, topic:"Area and geometry", level:"Medium", source:"GATE CSE 2024 Set 1, Q9",
+    q:"<p>A rectangular sheet measures 20 cm by 8 cm. It is folded 3 times. Each fold is along the line of symmetry that is perpendicular to the longer side the sheet has at that moment. What is the perimeter of the folded sheet, in cm?</p>",
+    opts:["18","24","20","21"], ans:[0], why:R`Each fold halves the longer side: \(20\times8\to10\times8\to5\times8\to5\times4\). The perimeter is \(2(5+4)=18\) cm.` },
+  { type:"mcq", marks:2, topic:"Functions", level:"Medium", source:"GATE CSE 2023, Q7",
+    q:R`<p>For \(t&gt;0\), let \(f(t)=0.01t^2\) and \(g(t)=4t\). Consider two statements:</p><p>(i) \(g(t)&gt;f(t)\) for at least one \(t&gt;0\).</p><p>(ii) There is a number \(T\) such that \(f(t)&gt;g(t)\) for every \(t&gt;T\).</p><p>Which of them is/are true?</p>`,
+    opts:["Only (i)","Only (ii)","Both (i) and (ii)","Neither (i) nor (ii)"], ans:[2], why:R`\(f(t)=g(t)\) at \(t=400\). Before that \(g\) is larger, so (i) is true. After that \(f\) is always larger, so (ii) is true with \(T=400\).` },
+  { type:"mcq", marks:2, topic:"Functions", level:"Hard", source:"GATE CSE 2023, Q9",
+    q:R`<p>Two functions satisfy \(f(x)=g(y)\) for every choice of real numbers \(x\) and \(y\). Which statement must be true?</p>`,
+    opts:[R`\(f\) and \(g\) are both zero everywhere.`,R`\(f\) and \(g\) are both equal to the same constant.`,R`Neither \(f\) nor \(g\) is constant.`,R`\(f(x)+g(y)=f(x)-g(y)\) for all \(x\) and \(y\).`], ans:[1], why:R`Fix \(y\) and change \(x\): \(f(x)\) must always equal the same number \(g(y)\), so \(f\) is constant, and \(g\) equals that constant too. It need not be 0, so A and D can fail.` }
+]},
 { name: "PDSA", full: "Programming, Data Structures and Algorithms", questions: [
   { type:"nat", marks:1, topic:"Queues", level:"Easy",
     q:R`<p>A queue initially contains the elements</p>\[[10,20,30]\]<p>where 10 is at the front of the queue. The following operations are performed:</p><p class="mid-line">\(\text{ENQUEUE}(40),\) &ensp;\(\text{DEQUEUE}(),\) &ensp;\(\text{ENQUEUE}(50),\) &ensp;\(\text{DEQUEUE}()\)</p><p>What is the element at the front of the queue after these operations?</p>`,

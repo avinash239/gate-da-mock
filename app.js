@@ -380,7 +380,7 @@ function reviewCard(r) {
         const right = q.ans.includes(k), mine = !isEmpty(a) && a.includes(k);
         return `<li class="${right ? "right" : mine ? "bad" : ""}"><b>${letter(k)}.</b><span>${o}</span><em>${[right && "✓ Correct", mine && "Your choice"].filter(Boolean).join(", ")}</em></li>`;
       }).join("")}</ul>`;
-  return `<article id="q${q.i}" data-status="${r.status}"><header><b>${esc(SECTIONS[q.si].name)} Q${q.n}</b><span class="st ${r.status}">${word}</span><span>${r.score > 0 ? "+" : ""}${num(r.score)} of ${q.marks}</span><span class="dim">${TYPE_NAME[q.type]}, ${esc(q.topic)}, ${q.level}, ${shortTime(r.time)}</span></header>
+  return `<article id="q${q.i}" data-status="${r.status}"><header><b>${esc(SECTIONS[q.si].name)} Q${q.n}</b><span class="st ${r.status}">${word}</span><span>${r.score > 0 ? "+" : ""}${num(r.score)} of ${q.marks}</span><span class="dim">${TYPE_NAME[q.type]}, ${esc(q.topic)}, ${q.level}, ${shortTime(r.time)}${q.source ? `. Adapted from ${esc(q.source)}` : ""}</span></header>
     <div class="stem">${q.q}</div>${answer}<div class="why"><b>Why:</b> ${q.why}</div></article>`;
 }
 
