@@ -1,8 +1,16 @@
 "use strict";
 /* ---------- setup ---------- */
 const PARTS = ["General Aptitude", "Data Science and AI"];
-const QUESTIONS = arrange(SECTIONS.flatMap((s, si) => s.questions.map(q => ({ ...q, si, part: si ? 1 : 0 }))));
-QUESTIONS.forEach((q, i) => { q.i = i; q.n = i + 1; });
+let PAPER, SECTIONS, QUESTIONS, TOTAL; // the mock that is open
+
+function usePaper(paper) {
+  PAPER = paper;
+  SECTIONS = paper.sections;
+  paper.questions ??= arrange(SECTIONS.flatMap((s, si) => s.questions.map(q => ({ ...q, si, part: si ? 1 : 0 }))));
+  QUESTIONS = paper.questions;
+  QUESTIONS.forEach((q, i) => { q.i = i; q.n = i + 1; });
+  TOTAL = QUESTIONS.reduce((sum, q) => sum + q.marks, 0);
+}
 
 /* Like the real paper: aptitude first, then all other subjects mixed, 1-mark questions before 2-mark ones.
    The shuffle is fixed, so everyone gets the same order and saved answers stay with their questions. */
@@ -24,9 +32,7 @@ function arrange(all) {
   const pick = (part, two) => all.filter(q => q.part === part && (q.marks > 1) === two);
   return [...pick(0, false), ...pick(0, true), ...mix(pick(1, false)), ...mix(pick(1, true))];
 }
-const TOTAL = QUESTIONS.reduce((sum, q) => sum + q.marks, 0);
 const TYPE_NAME = { mcq: "MCQ", msq: "MSQ", nat: "NAT" };
-const KEY = "exam:" + PAPER.id;
 const app = document.getElementById("app");
 
 let state = null;      // the attempt in progress, saved in this browser
@@ -42,14 +48,32 @@ const penalty = q => q.type === "mcq" ? q.marks * PAPER.negative : 0;
 const isEmpty = a => a === null || a === undefined || a.length === 0;
 const same = (a, b) => JSON.stringify(isEmpty(a) ? null : a) === JSON.stringify(isEmpty(b) ? null : b);
 
-function store(value) {
-  try { value ? localStorage.setItem(KEY, JSON.stringify(value)) : localStorage.removeItem(KEY); } catch { /* private mode: the exam still works until the tab closes */ }
+/* ---------- saved in this browser ----------
+   exam:<paper id>     the attempt in progress
+   results:<paper id>  every finished attempt, oldest first */
+function write(key, value) {
+  try { value ? localStorage.setItem(key, JSON.stringify(value)) : localStorage.removeItem(key); return true; } catch { return false; /* private mode or full: the exam still works until the tab closes */ }
 }
+function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+const fits = s => !!s && Array.isArray(s.answers) && s.answers.length === QUESTIONS.length;
+const store = value => write("exam:" + PAPER.id, value);
+
+function saveResult(s) {
+  const list = savedResults().filter(x => x.start !== s.start);
+  list.push({ name: s.name, start: s.start, answers: s.answers, times: s.times.map(Math.round), timeUp: !!s.timeUp });
+  return write("results:" + PAPER.id, list);
+}
+function savedResults() {
+  const list = read("results:" + PAPER.id);
+  return Array.isArray(list) ? list.filter(fits) : [];
+}
+/* The attempt in progress. A finished one found here (saved before the site kept a list) moves to the results. */
 function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    return s && Array.isArray(s.answers) && s.answers.length === QUESTIONS.length ? s : null;
-  } catch { return null; }
+  const s = read("exam:" + PAPER.id);
+  if (!fits(s)) return null;
+  if (!s.done) return s;
+  if (saveResult(s)) store(null);
+  return null;
 }
 function math(el) {
   renderMathInElement(el, { delimiters: [{ left: "\\[", right: "\\]", display: true }, { left: "\\(", right: "\\)", display: false }], throwOnError: false });
@@ -94,21 +118,53 @@ function summarise(rows) {
 const level = pct => pct < 40 ? { cls: "weak", icon: "✕", text: "Weak" } : pct < 75 ? { cls: "mid", icon: "!", text: "Needs practice" } : { cls: "strong", icon: "✓", text: "Strong" };
 
 /* ---------- start page ---------- */
-/* The first version of this paper stays in v1/, so attempts and result links from it still open. */
-const OLD_ID = "gate-da-mock-1";
-function oldAttempt() {
-  try {
-    const s = JSON.parse(localStorage.getItem("exam:" + OLD_ID));
-    return s ? `<p class="notice">This paper was updated. Your ${s.done ? "result" : "exam in progress"} from the earlier version is kept: <a href="v1/">open the earlier version</a>.</p>` : "";
-  } catch { return ""; }
-}
 const LEGEND = [["nv", "Not visited"], ["na", "Not answered"], ["an", "Answered"], ["mk", "Marked for review"], ["am", "Answered and marked for review (will be scored)"]];
 
-function startPage() {
+function earlierVersion() {
+  const s = PAPER.earlier && read("exam:" + PAPER.earlier.id);
+  return s ? `<p class="notice">This mock was updated. Your ${s.done ? "result" : "exam in progress"} from the earlier version is kept: <a href="${PAPER.earlier.path}">open the earlier version</a>.</p>` : "";
+}
+const day = t => new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+function homePage() {
   clearInterval(ticker);
-  const saved = load();
+  state = null;
+  const cards = PAPERS.map((paper, k) => {
+    usePaper(paper);
+    const open = load();
+    const results = savedResults();
+    const left = open ? open.end - Date.now() : 0;
+    const rows = results.map((s, n) => {
+      const sum = summarise(grade(s.answers, s.times));
+      return `<tr><td>${day(s.start)}</td><td>${esc(s.name)}</td><td><b>${num(sum.score)}</b> / ${sum.max}</td><td>${sum.correct}</td><td>${sum.wrong}</td><td>${sum.skipped}</td><td><button data-do="result" data-k="${k}" data-n="${n}">See result</button></td></tr>`;
+    }).reverse().join("");
+    return `<section class="card mock" data-paper="${esc(paper.id)}"><div class="mhead"><div><h2>${esc(paper.title)}</h2><p class="dim">${QUESTIONS.length} questions, ${TOTAL} marks, ${paper.minutes} minutes</p></div>
+      <div class="row">${open ? `<button class="primary" data-do="resume" data-k="${k}">${left > 0 ? "Continue exam" : "See result"}</button><button data-do="fresh" data-k="${k}">Start again</button>`
+        : `<button class="primary" data-do="start" data-k="${k}">${results.length ? "Take again" : "Start"}</button>`}</div></div>
+      ${open ? `<p class="notice">${left > 0 ? `${esc(open.name)} has an exam in progress. Time left: ${clock(left / 1000)}, and the clock is running.` : `Time ended for ${esc(open.name)}'s exam. The saved answers are ready to be scored.`}</p>` : ""}
+      ${earlierVersion()}
+      ${rows ? `<h3>Results</h3><div class="scroll"><table class="data"><thead><tr><th>Date</th><th>Name</th><th>Score</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}</section>`;
+  }).join("");
+  app.innerHTML = `<div class="start"><header class="bar"><b>GATE DA Mock Exams</b><span>Data Science and Artificial Intelligence</span></header>
+    <main><h1>Choose a mock</h1>${cards}
+      <p class="fine">Results and exams in progress are saved only in this browser on this device. Clearing the browser's site data removes them. To keep a result elsewhere, open it and copy its link or print it.</p>
+      <p class="fine">These are independent practice tests. They are not connected with GATE, the IITs or TCS.</p></main></div>`;
+  app.querySelector("main").onclick = e => {
+    const b = e.target.closest("button[data-do]");
+    if (!b) return;
+    usePaper(PAPERS[Number(b.dataset.k)]);
+    if (b.dataset.do === "result") return resultPage(savedResults()[Number(b.dataset.n)], false);
+    if (b.dataset.do === "start") return startPage();
+    if (b.dataset.do === "fresh") return ask("Start again?", "<p>This removes the exam in progress. Finished results stay.</p>", "Start again", () => { store(null); startPage(); });
+    state = load();
+    state ? beginExam() : homePage();
+  };
+  scrollTo(0, 0);
+}
+
+function startPage() {
   app.innerHTML = `<div class="start">
-    <header class="bar"><b>${esc(PAPER.title)}</b><span>${esc(PAPER.subtitle)}</span></header>
+    <header class="bar"><b>${esc(PAPER.title)}</b><span class="grow"></span><button id="home">All mocks</button></header>
     <main class="card">
       <h1>Instructions</h1>
       <div class="facts"><div><b>${QUESTIONS.length}</b>questions</div><div><b>${TOTAL}</b>marks</div><div><b>${PAPER.minutes}</b>minutes</div></div>
@@ -126,29 +182,22 @@ function startPage() {
       </ul>
       <h2>Question colours</h2>
       <div class="legend">${LEGEND.map(([c, t]) => `<div><i class="pal ${c}"></i>${t}</div>`).join("")}</div>
-      ${oldAttempt()}
       <form id="go">
-        ${saved ? `<p class="notice">${saved.done ? "You have already finished this exam in this browser." : `You have an exam in progress, started by ${esc(saved.name)}.`}</p>
-          <div class="row"><button type="button" class="primary" id="resume">${saved.done ? "See my result" : "Continue exam"}</button><button type="button" id="fresh">Start again</button></div>`
-        : `<label for="name">Your name</label><input id="name" maxlength="40" required autocomplete="name">
-          <label class="check"><input type="checkbox" required> I have read the instructions</label>
-          <button class="primary">Start exam</button>`}
+        <label for="name">Your name</label><input id="name" maxlength="40" required autocomplete="name">
+        <label class="check"><input type="checkbox" required> I have read the instructions</label>
+        <button class="primary">Start exam</button>
       </form>
-      <p class="fine">This is an independent practice test. It is not connected with GATE, the IITs or TCS.</p>
     </main></div>`;
-  if (saved) {
-    document.getElementById("resume").onclick = () => { state = saved; saved.done ? resultPage(saved, false) : beginExam(); };
-    document.getElementById("fresh").onclick = () => ask("Start again?", "<p>This removes the saved attempt from this browser.</p>", "Start again", () => { store(null); state = null; startPage(); });
-  } else {
-    document.getElementById("go").onsubmit = e => {
-      e.preventDefault();
-      const name = document.getElementById("name").value.trim() || "Candidate";
-      const now = Date.now();
-      state = { name, start: now, end: now + PAPER.minutes * 60000, cur: 0, answers: QUESTIONS.map(() => null), marked: QUESTIONS.map(() => false), seen: QUESTIONS.map(() => false), times: QUESTIONS.map(() => 0), done: false };
-      document.documentElement.requestFullscreen?.().catch(() => {});
-      beginExam();
-    };
-  }
+  document.getElementById("home").onclick = homePage;
+  document.getElementById("go").onsubmit = e => {
+    e.preventDefault();
+    const name = document.getElementById("name").value.trim() || "Candidate";
+    const now = Date.now();
+    state = { name, start: now, end: now + PAPER.minutes * 60000, cur: 0, answers: QUESTIONS.map(() => null), marked: QUESTIONS.map(() => false), seen: QUESTIONS.map(() => false), times: QUESTIONS.map(() => 0), done: false };
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    beginExam();
+  };
+  scrollTo(0, 0);
 }
 
 /* ---------- dialog ---------- */
@@ -310,7 +359,7 @@ function finish(timeUp) {
   addTime();
   state.done = true;
   state.timeUp = timeUp;
-  store(state);
+  store(saveResult(state) ? null : state);
   document.querySelectorAll("dialog").forEach(d => d.close());
   Calculator.close();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -327,7 +376,10 @@ function resultPaper(text) { try { return unpack(text).p; } catch { return null;
 function decodeResult(text) {
   try {
     const d = unpack(text);
-    if (d.p !== PAPER.id || d.a.length !== QUESTIONS.length) return null;
+  const paper = PAPERS.find(p => p.id === d.p);
+    if (!paper) return null;
+    usePaper(paper);
+    if (d.a.length !== QUESTIONS.length) return null;
     const answers = QUESTIONS.map((q, i) => {
       const a = d.a[i];
       if (q.type === "nat") return typeof a === "string" ? a : null;
@@ -395,7 +447,7 @@ function resultPage(s, shared) {
   math(document.getElementById("review"));
   document.getElementById("share").onclick = () => shareResult(s);
   document.getElementById("print").onclick = () => window.print();
-  document.getElementById("home").onclick = () => { history.replaceState(null, "", location.pathname + location.search); startPage(); scrollTo(0, 0); };
+  document.getElementById("home").onclick = () => { history.replaceState(null, "", location.pathname + location.search); shared ? startPage() : homePage(); };
   const filter = f => {
     document.querySelectorAll("#filters button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === f));
     document.querySelectorAll("#review article").forEach(a => { a.hidden = f !== "all" && a.dataset.status !== f; });
@@ -422,11 +474,13 @@ function route() {
   const m = location.hash.match(/^#result=([\w-]+)$/);
   if (m) {
     const shared = decodeResult(m[1]);
-    if (!shared && resultPaper(m[1]) === OLD_ID) return location.replace("v1/" + location.hash);
+    const id = resultPaper(m[1]);
+    const old = !shared && id && PAPERS.find(p => p.earlier?.id === id);
+    if (old) return location.replace(old.earlier.path + location.hash);
     if (shared) { clearInterval(ticker); return resultPage(shared, true); }
     toast("This result link is incomplete. Ask for it again.");
   }
-  startPage();
+  homePage();
 }
 addEventListener("hashchange", () => { if (location.hash.startsWith("#result=")) route(); });
 addEventListener("pagehide", () => { if (state && !state.done) { addTime(); store(state); } });

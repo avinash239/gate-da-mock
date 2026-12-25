@@ -1,22 +1,14 @@
-/* GATE DA Mock 1: paper settings and questions.
+/* GATE DA Mock 1.
    type: "mcq" (one correct, negative marking), "msq" (one or more, no partial marks), "nat" (typed number).
    ans:  option indexes (0 = A) for mcq/msq, or [lowest, highest] accepted value for nat.
    source: the past paper a question was adapted from, shown on the result page. */
-const PAPER = {
-  // Answers are saved by question position. Change the id whenever questions are added, removed or moved.
-  id: "gate-da-mock-1-v2",
-  title: "GATE DA Mock 1",
-  subtitle: "Data Science and Artificial Intelligence",
-  minutes: 180,
-  negative: 1 / 3 // share of the marks deducted for a wrong mcq
-};
-
+PAPERS.push((() => {
 const R = String.raw;
 const SORT_ARRAY = R`\[A=[12,5,9,1,8,3,11,4,10,2,7,6].\]`;
 const ROTATION = R`<p>Consider the matrix \(A\) given below:</p>\[A=\begin{bmatrix}\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{bmatrix}\]<p>where \(0&lt;\theta&lt;180^\circ\).</p>`;
 
 /* Grouped by subject for the result page. In the exam, the first group comes first and
-   the rest are shuffled together (see app.js). */
+   the rest are shuffled together (see arrange in app.js). */
 const SECTIONS = [
 { name: "Aptitude", full: "General Aptitude", questions: [
   { type:"mcq", marks:1, topic:"Sequences", level:"Easy", source:"GATE CSE 2023, Q3",
@@ -277,3 +269,14 @@ fast = fast.next.next</pre><p>Which of the following statements are correct?</p>
     ans:[0,2], why:R`The sentence needs both parts: non-rugby balls are round (\(s_1\)) and rugby balls are not round (\(s_3\)). \(s_2\) is the contrapositive of \(s_1\), and \(s_4\) is the contrapositive of \(s_3\), so B and D each state only one part.` }
 ]}
 ];
+
+return {
+  // Results are saved under this id, by question position. Use a new id if questions are added, removed or moved.
+  id: "gate-da-mock-1-v2",
+  title: "GATE DA Mock 1",
+  minutes: 180,
+  negative: 1 / 3, // share of the marks deducted for a wrong mcq
+  sections: SECTIONS,
+  earlier: { id: "gate-da-mock-1", path: "v1/" } // first version, kept for attempts and result links made with it
+};
+})());

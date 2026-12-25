@@ -30,6 +30,10 @@ table { border-collapse: collapse; width: 100%; } th, td { text-align: left; pad
 #name { width: 100%; max-width: 340px; padding: 8px 10px; border: 1px solid #8795a3; border-radius: 3px; margin-top: 4px; }
 .fine { color: var(--dim); font-size: 13px; margin: 20px 0 0; }
 
+.start main > h1 { margin: 0 0 14px; } .start main > .fine { margin: 14px 0 0; }
+.mock { margin-bottom: 14px; } .mock h2, .mock .mhead p { margin: 0; } .mock h3 { font-size: 15px; margin: 18px 0 6px; } .mock .notice { margin: 14px 0 0; }
+.mhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; } .mhead .row { margin: 0; } .mock td button { min-height: 32px; padding: 2px 10px; white-space: nowrap; } .mock td { white-space: nowrap; }
+
 /* question number shapes */
 .pal { display: inline-grid; place-items: center; flex: none; width: 40px; height: 36px; padding: 0; min-height: 0; font-style: normal; font-weight: bold; font-size: 14px; border: 1px solid #9fadba; background: #f4f6f8; color: var(--ink); position: relative; }
 .pal.na, .pal.na:hover { background: #c43d17; border-color: #c43d17; color: #fff; border-radius: 4px 4px 18px 18px; }
@@ -103,8 +107,9 @@ article { padding: 20px 0; border-bottom: 1px solid var(--line); } article heade
   aside { position: fixed; inset: 0 0 0 auto; width: min(310px, 92vw); z-index: 10; visibility: hidden; box-shadow: 0 0 40px #0006; } aside.open { visibility: visible; }
   .time { padding: 0 10px; font-size: 0; } #time { font-size: 16px; }
   .qbody { padding: 14px; } .paper footer { padding: 8px; } .paper footer button { flex: 1 1 30%; padding: 6px; font-size: 14px; } .paper footer .grow { display: none; }
-  .card { padding: 16px; } #calc { right: 8px; } .start main { margin: 0; border: 0; }
+  .card { padding: 16px; } #calc { right: 8px; } .start main { margin: 0; } .start main:not(.card) { padding: 14px 10px; } .start main.card { border: 0; }
   .ropts em { width: 100%; }
+  .mock th:nth-child(n+4):nth-child(-n+6), .mock td:nth-child(n+4):nth-child(-n+6) { display: none; } .mock td, .mock th { padding: 7px 5px; } .mock td:nth-child(-n+2) { white-space: normal; overflow-wrap: anywhere; } .start > .bar > span:not(.grow) { display: none; }
   .result > .bar { padding: 7px 8px; gap: 6px; } .result > .bar > b, .result > .bar > .grow { display: none; } .result > .bar button { flex: 1; padding: 4px 6px; font-size: 13px; }
 }
 @media print { * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .card > h2 { break-after: avoid; } .result > .bar { position: static; box-shadow: none; background: none; color: inherit; padding: 0 12px; } .result main { display: block; margin: 0; } .result .card { margin-bottom: 12px; } .bar button, .filters, #toast { display: none; } body { background: #fff; } article { break-inside: avoid; } }
